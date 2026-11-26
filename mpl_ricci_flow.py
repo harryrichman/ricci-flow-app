@@ -53,6 +53,8 @@ class RicciFlowWidget:
         self.Omega = np.array(
             res_matrix
         )
+        # update Laplacian
+        self.L = nx.laplacian_matrix(G, weight="weight").toarray()
         self.two_tau = 1/2 * np.matmul(
             self.Omega, np.matmul(self.L, self.Omega))[0, 0]
         # "kappa" is node curvature
@@ -81,13 +83,29 @@ class RicciFlowWidget:
             curv = G.edges[e[0], e[1]]["curvature"]
             new_length = G.edges[e[0], e[1]]["length"]
             new_length += - self.epsilon * curv
-            if new_length < 0.01:
+            if new_length < 0.01: # community-detection parameter, to investigate
                 new_length = 0.01
             # new_length += - self.epsilon * curv * length
             G.edges[e[0], e[1]]["length"] = new_length
             G.edges[e[0], e[1]]["weight"] = 1 / new_length
         # update curvatures
         self.compute_resistance_curvature()
+
+    def save_animation(self):
+        fig, ax = plt.subplots()
+        x = np.arange(0, 2*np.pi, 0.01)
+        line, = ax.plot(x, np.sin(x))
+
+        def animate(i):
+            line.set_ydata(np.sin(x + i/100))
+            return line,
+
+        ani = animation.FuncAnimation(fig, animate, frames=200, interval=20, blit=True)
+
+        # Ensure you have Pillow installed: pip install Pillow
+        writergif = animation.PillowWriter(fps=30)
+        ani.save('animation.gif', writer=writergif)
+        pass
 
     def animate(self):
         G = self.G
@@ -334,6 +352,10 @@ if __name__ ==  "__main__":
     #     (0,1, 1), (1,2, 1), (2,0, 0.1), (3,4, 1), (4,5, 1), (5,3, 0.1), 
     #     (0,3, 1), (1,4, 1), (2,5, 1)
     # ], weight="length")
+
+    G = nx.Graph(); G.add_edges_from([
+        (0,1), (1,2), (2,0), (0,3), (3,4), (4,0), (1,5), (5,6), (6,1)
+    ])
 
     # change node names to integers
     mapping = {e : i for i, e in enumerate(G.nodes())}
