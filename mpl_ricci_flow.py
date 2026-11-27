@@ -116,11 +116,14 @@ class RicciFlowWidget:
             e: np.around(G.edges[e[0], e[1]]["length"], decimals=2) 
             for e in G.edges()
         }
-        # Draw graph
-        pos = nx.spring_layout(G, seed=1)
+        # Draw graph, warm-started from the layout passed into the
+        # constructor so later frames (which also warm-start from the
+        # previous frame's layout) evolve continuously from here
+        pos = nx.spring_layout(G, pos=self.pos, seed=1)
+        self.pos = pos
         self.drawn_nodes = nx.draw_networkx_nodes(
-            G, pos, ax=self.ax, 
-            node_color=[-self.node_weights[v] for v in G.nodes()], 
+            G, pos, ax=self.ax,
+            node_color=[-self.node_weights[v] for v in G.nodes()],
             edgecolors="black",
             cmap=self.cmap,
             vmin=-0.5,
@@ -181,11 +184,13 @@ class RicciFlowWidget:
             e: np.around(G.edges[e[0], e[1]]["length"], decimals=2) 
             for e in G.edges()
         }
-        # Draw graph
-        pos = nx.spring_layout(G, seed=1)
+        # Draw graph, warm-started from the layout passed into the
+        # constructor so later frames evolve continuously from here
+        pos = nx.spring_layout(G, pos=self.pos, seed=1)
+        self.pos = pos
         self.drawn_nodes = nx.draw_networkx_nodes(
-            G, pos, ax=self.ax, 
-            node_color=[-self.node_weights[v] for v in G.nodes()], 
+            G, pos, ax=self.ax,
+            node_color=[-self.node_weights[v] for v in G.nodes()],
             cmap=self.cmap,
             vmin=-0.5,
             vmax=0.5)
@@ -246,8 +251,11 @@ class RicciFlowWidget:
         for e in G.edges():
             t = self.edge_labels[e]
             t.set_text(str(e_label_dict[e]))
-        # update layout
-        pos = nx.spring_layout(G, seed=1)
+        # update layout, warm-started from the previous frame's positions
+        # so the graph settles smoothly instead of jumping to an
+        # independent fresh layout every frame
+        pos = nx.spring_layout(G, pos=self.pos, seed=1)
+        self.pos = pos
         self.drawn_nodes.set_offsets(
             [list(x) for x in pos.values()]
         )
