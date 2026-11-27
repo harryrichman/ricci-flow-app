@@ -77,7 +77,7 @@ class RicciFlowWidget:
         G = self.G
         # update lengths according to Ricci flow
         self.iter_count += 1
-        print("button pressed; count=", self.iter_count)
+        # print("button pressed; count=", self.iter_count)
         # compute gradient using curvature, update length 
         for e in G.edges():
             curv = G.edges[e[0], e[1]]["curvature"]
@@ -225,7 +225,7 @@ class RicciFlowWidget:
         # update lengths according to Ricci flow
         self.on_press(None)
         # self.draw_update()
-        print("i=", i)
+        # print("i=", i)
         print("self.iter_count=", self.iter_count)
 
         time.sleep(0.2)
@@ -270,18 +270,25 @@ class RicciFlowWidget:
         )
         for e in G.edges():
             t = self.edge_labels[e]
-            x1, y1 = pos[e[0]]
-            x2, y2 = pos[e[1]]
-            avg_pos = [0.5 * (x1 + x2), 0.5 * (y1 + y2)]
-            t.set_position(avg_pos)
-            # `angle` computation taken from networkx source code
-            angle = np.arctan2(y2 - y1, x2 - x1) / (2.0 * np.pi) * 360
-            # make label orientation "right-side-up"
-            if angle > 90:
-                angle -= 180
-            if angle < -90:
-                angle += 180
-            t.set_rotation(angle)       
+            # networkx's CurvedArrowText recomputes its own position and
+            # rotation from `t.arrow` on every draw, overriding any manual
+            # set_position()/set_rotation() calls. So the underlying
+            # FancyArrowPatch endpoints must be updated instead.
+            if hasattr(t, "arrow"):
+                t.arrow.set_positions(pos[e[0]], pos[e[1]])
+            else:
+                x1, y1 = pos[e[0]]
+                x2, y2 = pos[e[1]]
+                avg_pos = [0.5 * (x1 + x2), 0.5 * (y1 + y2)]
+                t.set_position(avg_pos)
+                # `angle` computation taken from networkx source code
+                angle = np.arctan2(y2 - y1, x2 - x1) / (2.0 * np.pi) * 360
+                # make label orientation "right-side-up"
+                if angle > 90:
+                    angle -= 180
+                if angle < -90:
+                    angle += 180
+                t.set_rotation(angle)
         # nx.draw_networkx_edges(G, pos, ax=self.ax)
         # drawn_labels is a dict whose values are ax.text() objects
         '''update node colors''' 
