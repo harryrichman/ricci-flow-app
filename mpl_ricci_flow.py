@@ -309,7 +309,13 @@ class RicciFlowWidget:
             -0.2 + min(pos[v][1] for v in G.nodes()), 
             0.2 + max(pos[v][1] for v in G.nodes())
         )
-        self.ax.figure.canvas.draw()
+        # draw_idle() merely requests a redraw at the next idle moment,
+        # rather than forcing an immediate synchronous one: when running
+        # under animate()'s FuncAnimation, which already schedules its own
+        # draw_idle() after this callback returns, this avoids rendering
+        # the frame twice; for the button-driven draw()/connect() path
+        # (no FuncAnimation) it's still the correct way to request a redraw.
+        self.ax.figure.canvas.draw_idle()
 
     def connect(self):
         """Connect to all the events we need."""
