@@ -41,25 +41,24 @@ class RicciFlowWidget:
     def compute_resistance_curvature(self):
         """resistance matrix"""
         G = self.G
-        n = self.num_nodes
-        res_matrix = np.zeros((n, n))
-        for u in G.nodes():
-            for v in G.nodes():
-                if u == v:
-                    res_matrix[u][v] = 0
-                else:
-                    res_matrix[u][v] = nx.resistance_distance(
-                        G, u, v, weight="length")
-        self.Omega = np.array(
-            res_matrix
-        )
-        # update Laplacian
+        # update Laplacian ("weight" is maintained as 1/"length" throughout
+        # this class, i.e. it already holds the conductances)
         self.L = nx.laplacian_matrix(G, weight="weight").toarray()
+        # All-pairs resistance distance from the Laplacian pseudoinverse:
+        # Omega[i,j] = Linv[i,i] + Linv[j,j] - 2*Linv[i,j]. Equivalent to
+        # calling nx.resistance_distance(G, u, v, weight="length") for every
+        # pair of nodes, but without recomputing a fresh pseudoinverse of a
+        # copied graph on each of the O(n^2) calls.
+        Linv = np.linalg.pinv(self.L, hermitian=True)
+        diag = np.diag(Linv)
+        # resistance distance matrix
+        self.Omega = diag[:, None] + diag[None, :] - 2 * Linv
         self.two_tau = 1/2 * np.matmul(
             self.Omega, np.matmul(self.L, self.Omega))[0, 0]
         # "kappa" is node curvature
         self.kappa = np.matmul(
-            np.linalg.inv(self.Omega), np.ones((n, 1)) * self.two_tau)
+            np.linalg.inv(self.Omega),
+            np.ones((self.num_nodes, 1)) * self.two_tau)
         # node_weights = "resistance curvature" after Derviendt and Lambiotte
         self.node_weights = self.kappa.flatten()
         # add resistance attribute to edges
